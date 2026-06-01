@@ -174,22 +174,30 @@ function buildRoutingMessage(dept, orderNum = null) {
 // --- Webhook ---
 app.get('/webhook', (req, res) => {
   const { 'hub.mode': mode, 'hub.verify_token': token, 'hub.challenge': challenge } = req.query;
+  console.log(`[Verify] mode=${mode} token=${token}`);
   if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    console.log('[Verify] ✅ אומת בהצלחה');
     res.status(200).send(challenge);
   } else {
+    console.log('[Verify] ❌ נכשל — verify token לא תואם');
     res.sendStatus(403);
   }
 });
 
 app.post('/webhook', async (req, res) => {
   res.sendStatus(200);
+  console.log('[Webhook] קריאה נכנסת:', JSON.stringify(req.body));
 
   try {
     const message = req.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-    if (!message || message.type !== 'text') return;
+    if (!message || message.type !== 'text') {
+      console.log('[Webhook] לא הודעת טקסט — מדלג');
+      return;
+    }
 
     const from = message.from;
     const text = message.text.body.trim();
+    console.log(`[Webhook] הודעה מ-${from}: "${text}"`);
     const session = sessions.get(from);
 
     // פקודת תפריט מכל שלב
@@ -222,7 +230,7 @@ app.post('/webhook', async (req, res) => {
     }
 
   } catch (err) {
-    console.error('שגיאה:', err.response?.data || err.message);
+    console.error('[שגיאה]', err.response?.data || err.message);
   }
 });
 
